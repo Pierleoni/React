@@ -1,0 +1,5 @@
+Dato un un forma di inserimento di utente targa. 
+Implementare un sistema che inserisca gli utenti e li visualizzi in una tabella. 
+Se la targa è già stata inserita non è possibile inserirla nuovamente.
+Farlo funzionare in un componente unico come primo step. 
+Come secondo step dividerlo nei seguenti componenti: TargaForm, ListaTarghe, ItemTarga, TargaAuto che è il componente principale

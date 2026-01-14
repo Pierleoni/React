@@ -476,7 +476,7 @@ Nota: Perché il dependency array è importante
 */
 
 // Importo un componente get dal file 'fetch.js' che simula la chiamata a un server
-import { get } from "../../../../mockBackend/fetch";
+// import { get } from "./mockBackend/fetch";
 
 const Forecast = () =>{
     const [data, setData] = useState();
@@ -598,5 +598,321 @@ Gli hooks personalizzati(Custom Hook: https://react.dev/learn/reusing-logic-with
 sono incredibilmente utili per organizzare e riutilizzare la logica stateful tra i componenti delle funzioni.
 */
 
+// import { get } from "./mockBackend/shop_mockup/fetch";
 
-export {Counter, Count, Timer, Forecast}
+/*  
+Questo codice presenta diversi errori: 
+1. Due degli useState sono nidificati in uno statement condizionale
+    Come abbiamo appena detto questo in React non è valido poiché lo State Hook deve sempre 
+    essere messo al livello superiore del componente 
+*/
+
+const Shop = () => {
+    const [categories, setCategories] = useState();
+    if (categories) {
+        const [selectedCategory, setSelectedCategory] = useState();
+        const [items, setItems] = useState({});
+    }
+    if (!categories) {
+    useEffect(() => {
+        get('/categories').then((response) => {
+        setCategories(response.data);
+        });
+    });
+    }
+
+  // if (selectedCategory && !items[selectedCategory]) {
+  //   useEffect(() => {
+  //     get(`/items?category=${selectedCategory}`).then((response) => {
+  //       setItems((prev) => ({ ...prev, [selectedCategory]: response.data }));
+  //     });
+  //   });
+  // }
+
+  if (!categories) {
+    return <p>Loading..</p>;
+  }
+
+  return (
+    <div className='App'>
+      <h1>Clothes 'n Things</h1>
+      <nav>
+        {categories.map((category) => (
+          <button key={category} onClick={() => setSelectedCategory(category)}>
+            {category}
+          </button>
+        ))}
+      </nav>
+      <h2>{selectedCategory}</h2>
+      <ul>
+        {!items[selectedCategory]
+          ? null
+          : items[selectedCategory].map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+// Quindi facciamo il refactoring di questo componente 
+const RefactoringShop = () => {
+    const [categories, setCategories] = useState(null);
+    //1. Per prima cosa leviamo lo statement condizionale che avvolge i due useState
+    // 2. Per essere chiari per quanto riguarda i valori di inizializzazione
+        // Esplicitiamo i valori di inizializzazioni dei primi due useState come `null`
+    const [selectedCategory, setSelectedCategory] = useState(null);
+    const [items, setItems] = useState({});
+    
+
+    /* 
+    Sembra che l’idea dietro l’utilizzo dell’espressione if (!categories) fosse quella di effettuare il fetch dei dati delle categorie dal server una sola volta. 
+    Tuttavia, annidare una chiamata a useEffect all’interno di una condizione di questo tipo comporterà l’esecuzione di Hook differenti nei vari re-render, causando errori. 
+    Fortunatamente, esiste un metodo migliore.
+    */
+    // 3. Rifattorizziamo il codice in modo tale che 
+        // L'effetto responsabile del fetch dei dati delle categorie dal backend e del loro salvattaggio 
+        // nello stato locale rispetti lee regole delgi hook ed esegua il fetch una sola volta 
+    // Rimuovo la condizione `if(!categories)`
+        useEffect(() => {
+            get('/categories').then((response) => {
+                setCategories(response.data);
+            });
+        // Passo un array di dipendenze vuoto in modo che l'effetto viene chiamato solo dopo il primo render
+        },[]);
+    
+
+    
+    useEffect(() => {
+        if (selectedCategory && !items[selectedCategory]) {
+            get(`/items?category=${selectedCategory}`).then((response) => {
+            setItems((prev) => ({ ...prev, 
+            [selectedCategory]: response.data 
+            }));
+        });
+        }
+        
+    },[selectedCategory,items]);
+
+
+    if (!categories) {return <p>Loading..</p>;}
+
+  return (
+    <div className='App'>
+      <h1>Clothes 'n Things</h1>
+      <nav>
+        {categories.map((category) => (
+          <button key={category} onClick={() => setSelectedCategory(category)}>
+            {category}
+          </button>
+        ))}
+      </nav>
+      <h2>{selectedCategory}</h2>
+      <ul>
+        {!items[selectedCategory]
+          ? null
+          : items[selectedCategory].map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+
+
+/* 
+=====================================
+Hooks separati per effetti separati
+=====================================
+Come abbiamo già detto per lo State Hook,
+quando si hanno più valori sono strettamente correlati e cambiano contemporaneamente, 
+può essere utile raggrupparli in una collezione come un oggetto o un array.
+In realta il raggrupamento dei dati può anche aggiungere complessita al codice 
+responsabile della gestione di tali dati. 
+Pertanto è una buona pratica separare le responsabilità gestendo dati differenti 
+tramite Hook differrenti 
+
+Confrontiamo la complessità qui: 
+Primo caso:  i dati sono raggruppati in un unico oggetto:
+```
+/ Handle both position and menuItems with one useEffect hook.
+const [data, setData] = useState({ position: { x: 0, y: 0 } });
+useEffect(() => {
+  get('/menu').then((response) => {
+    setData((prev) => ({ ...prev, menuItems: response.data }));
+  });
+  const handleMove = (event) =>
+    setData((prev) => ({
+      ...prev,
+      position: { x: event.clientX, y: event.clientY }
+    }));
+  window.addEventListener('mousemove', handleMove);
+  return () => window.removeEventListener('mousemove', handleMove);
+}, []);
+```
+
+Secondo caso: responsabilità separate 
+```
+/ Gestisce menuItems con un solo hook UseEffect.
+const [menuItems, setMenuItems] = useState(null);
+useEffect(() => {
+  get('/menu').then((response) => setMenuItems(response.data));
+}, []);
+
+/ Gestisce position con un hook useEffect separato.
+const [position, setPosition] = useState({ x: 0, y: 0 });
+useEffect(() => {
+  const handleMove = (event) =>
+    setPosition({ x: event.clientX, y: event.clientY });
+  window.addEventListener('mousemove', handleMove);
+  return () => window.removeEventListener('mousemove', handleMove);
+}, []);
+```
+Non è sempre facile capire se raggruppare o separare i dati, 
+ma con la pratica si migliora nell'organizzazione del codice, rendendolo più facile da comprendere, integrare, riutilizzare e testare!
+
+*/
+
+
+// Questo codice sembra che funzioni: 
+    // Abbiamo 3 differenti richieste netwotrk che vengono fatta in un singolo effetto
+    // Mentre un sacco di differenti dati non correlati vengono maneggiati in un singolo variabile di stato.
+// Ora suddividiamo questi due Hook in altri Hook più piccoli e sepatati, in questo modo rendiamo il codice più facile da capire, migliorare e riutilizzare cosicche continuamo a migliorare la nostra applicazione.
+
+import { get } from './mockBackend//shop_mockup/fetch';
+
+const SocialNetwork = ()=>{
+    const [data, setData] = useState(null);
+
+  useEffect(() => {
+    Promise.all([get('/menu'), get('/news-feed'), get('/friends')]).then(
+      ([menuResponse, newsFeedResponse, friendsResponse]) => {
+        setData({
+          menu: menuResponse.data,
+          newsFeed: newsFeedResponse.data,
+          friends: friendsResponse.data
+        });
+      }
+    );
+  }, []);
+
+  return (
+    <div className='App'>
+      <h1>My Network</h1>
+      {!data || !data.menu ? <p>Loading..</p> : (
+        <nav>
+          {data.menu.map((menuItem) => (
+            <button key={menuItem}>{menuItem}</button>
+          ))}
+        </nav>
+      )}
+      <div className='content'>
+        {!data || !data.newsFeed ? <p>Loading..</p> : (
+          <section>
+            {data.newsFeed.map(({ id, title, message, imgSrc }) => (
+              <article key={id}>
+                <h3>{title}</h3>
+                <p>{message}</p>
+                <img src={imgSrc} alt='' />
+              </article>
+            ))}
+          </section>
+        )}
+        {!data || !data.friends ? <p>Loading..</p> : (
+          <aside>
+            <ul>
+              {data.friends
+                .sort((a, b) => (a.isOnline && !b.isOnline ? -1 : 0))
+                .map(({ id, name, isOnline }) => (
+                  <li key={id} className={isOnline ? 'online' : 'offline'}>
+                    {name}
+                  </li>
+                ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+
+const RefactoringSocialNetwork = () => {
+    // 1. Uso hook separati per `menu`, `newsFeed` e `friends`
+    // const [data, setData] = useState(null);
+    // Dichiaro 3 variaibli di stato per menu, newsFeed e friends e le inizializzo con valore 'null'
+    const [menu, setMenu] = useState(null); //deve contenere il flusso delle notizie o degli aggiornamenti
+    const [newsFeed, setNewsFeed] = useState(null);//contiene i dati relativi al menu dell'interfaccia
+    const [friends, setFriends] = useState(null); //deve contenere la lista degli amici
+
+    // Questo useEffect gestisce una fetch di tipo get (read-only) verso l'endpoint 'menu'
+    // Viene eseguito solo dopo il primo rendering(dependecy array vuoto)
+    useEffect (()=>{
+      get('/menu').then((response)=>{
+        // Aggiorna lo stato menu attraverso il setMenu
+        setMenu(response.data); //Recupera i dati del menù dall'endpoint e li salva nella variabile di stato menu
+      });
+    },[]);
+
+    // Questo useEffect gestisce una fetch di tipo get verso l'endpoint '/news-feed'
+    // Viene eseguito solo dopo il primo rendering(dependecy array vuoto)
+    useEffect(()=>{
+      get('/news-feed').then((response)=>{
+        // Aggiorna lo stato attraverso il setNewsFeed
+        setNewsFeed(response.data); // Recupera i dati del news feed dall'endpoint e li salva nella variaible di stato newsFeed
+      });
+    },[]);
+
+    // Quest useEffect gestisce una fetch di tipo get verso l'endpoint 'friends'
+    // Viene eseguito solo dopo il primo rendering(dependecy array vuoto)
+    useEffect(()=>{
+      get('/friends').then((response)=>{
+        // Aggiorna lo stato attraverso il setFriends
+        setFriends(response.data); //Recupera i dati dalla lista degli amici dall'endpoint e li salva nella variabile di stato 'friends'
+      });
+    },[]);
+  return (
+    <div className='App'>
+      <h1>My Network</h1>
+      {!menu ? (
+        <p>Loading..</p>
+      ) : (
+        <nav>
+          {menu.map((menuItem) => (
+            <button key={menuItem}>{menuItem}</button>
+          ))}
+        </nav>
+      )}
+      <div className='content'>
+        {!newsFeed ? (
+          <p>Loading..</p>
+        ) : (
+          <section>
+            {newsFeed.map(({ id, title, message, imgSrc }) => (
+              <article key={id}>
+                <h3>{title}</h3>
+                <p>{message}</p>
+                <img src={imgSrc} alt='' />
+              </article>
+            ))}
+          </section>
+        )}
+        {!friends ? (
+          <p>Loading..</p>
+        ) : (
+          <aside>
+            <ul>
+              {friends
+                .sort((a, b) => (a.isOnline && !b.isOnline ? -1 : 0))
+                .map(({ id, name, isOnline }) => (
+                  <li key={id} className={isOnline ? 'online' : 'offline'}>
+                    {name}
+                  </li>
+                ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export {Counter, Count, Timer, Forecast,RefactoringShop}

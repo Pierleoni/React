@@ -1,22 +1,14 @@
-import React, { useState } from 'react'
+import React, {useState} from 'react'
 
 const CampoRicerca = () => {
-    const [testoRicerca, setTestoRicerca] = useState("")
-    function handleChange ({target}){
-        const newRicerca = target.value
-        setTestoRicerca(newRicerca)
-    }
-    return (
-    <div>
-        <h2>Campo Ricerca</h2> 
-        <form action="">
-            <input type="text" value={testoRicerca} onChange={handleChange} />
+    const [testoRicerca, setRicerca] = useState(""); 
 
-            <p>Stai cercando: {testoRicerca}</p>
-        </form>
-        
+  return (
+    <div>
+        <input type="text" value={testoRicerca}  onChange={({target})=>setRicerca(target.value)}/>
+        <p>Stai cercando: {testoRicerca}</p>
     </div>
-    )
+  )
 }
 
 export default CampoRicerca

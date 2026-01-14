@@ -1,16 +1,15 @@
 import React, { useState } from 'react'
 
 const Termostato = () => {
-    const [temp, setTemp] = useState(0)
-    const raise = ()=>setTemp(temp+1)
-    const decrease = ()=>setTemp(temp -1)
-    return (
-        <div>
-            <h1>Temperatura : {temp}</h1>
-            <button className='btn btn-success' onClick={raise}>+</button>
-            <button className='btn btn-success' onClick={decrease}>-</button>
-        </div>
-    )
+    const [temperatura, setTemperatura] = useState(0)
+  return (
+    <div>
+        <h1>{temperatura}</h1>
+        <button className='btn btn-success' onClick={()=>setTemperatura(prev=>prev+1)}>+</button>
+        <button className='btn btn-success'onClick={()=>setTemperatura(prev=>prev-1)}>-</button>
+        
+    </div>
+  )
 }
 
 export default Termostato

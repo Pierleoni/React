@@ -650,11 +650,11 @@ Ad esempio:
 export default const Login = ()=> {
     const [formState, setFormState] = useState({});
     const handleChange = ({ target }) => {
-    const { name, value } = target;
-    setFormState((prev) => ({
-        ...prev,
-        [name]: value
-    }));
+        const { name, value } = target;
+        setFormState((prev) => ({
+            ...prev,
+            [name]: value
+        }));
     };
 
     return (
@@ -723,20 +723,20 @@ const EditProfile =()=>{
     // const name = target.name;
     
     // const value = target.value;
-
+        target.preventDefault(); 
     // Metodo alternativo: tramite la destrutturizzazione prendo inzializzo 'name' e 'value' che in cui salvo l'object event  
-    const {name, value} = target; 
+        const {name, value} = target; 
     
     // Aggiorno lo stato utilizzando le variabili "name" e "value".
         // Senza lo spread operator, ogni aggiornamento sostituirebbe completamente lo stato precedente,
         // causando la perdita dei valori già inseriti in altri campi.
         // Espandendo lo stato precedente (...prevProfile), mantengo tutti i valori già presenti
         // e aggiorno solo la chiave corrispondente all’input modificato.
-    setProfile((prevProfile)=>({
+        setProfile((prevProfile)=>({
 
-        ...prevProfile,
-        [name]: value
-    }));
+            ...prevProfile,
+            [name]: value
+        }));
     };
 
     // Event handler che gestisce l’evento di submit al click del bottone

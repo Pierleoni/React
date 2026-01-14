@@ -1,16 +1,11 @@
 import React from 'react'
-import ArrayPiatti from './Piatti'
-
+import piatti from './piatti'
 const MenuRistorante = () => {
   return (
     <div>
-        <h1>Menu Ristorante</h1>
-        <ul>
-
-        {ArrayPiatti.map((piatto)=>(
-            <li key={piatto.id}>{piatto.nome} {piatto.prezzo} €</li>
+        {piatti.map((piatto)=>(
+            <li key={piatto.id}>Nome:{piatto.nome}, Prezzo:{piatto.prezzo} </li>
         ))}
-        </ul>
     </div>
   )
 }
